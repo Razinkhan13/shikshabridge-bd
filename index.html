@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShikshaBridge — Study Abroad Made Affordable</title>
+<meta name="description" content="Study abroad from Bangladesh for $50–$160. AI-powered matching, visa guidance & scholarship support for 1,200+ students.">
+<meta name="theme-color" content="#03030a">
+
+<!-- Fonts: Cabinet Grotesk (bold display) + Instrument Sans (body) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollToPlugin.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+/* ════════════════════════════════════════
+   DESIGN SYSTEM — Jack-inspired dark editorial
+   with 3D depth, fluid organic background,
+   Bebas Neue giant type, electric sapphire accent
+════════════════════════════════════════ */
+:root {
+  /* Core palette */
+  --void:    #03030a;
+  --deep:    #07071a;
+  --surface: #0d0d24;
+  --glass:   rgba(255,255,255,0.045);
+  --rim:     rgba(255,255,255,0.072);
+  --text:    #cdd0ea;
+  --dim:     #545870;
+  --ghost:   #242640;
+
+  /* Accent — electric sapphire-to-violet */
+  --a1: #1459ff;
+  --a2: #8b2fff;
+  --a3: #00d2ff;
+  --grd: linear-gradient(135deg,#1459ff,#8b2fff);
+  --grd2: linear-gradient(135deg,#00d2ff,#1459ff);
+  --glow1: rgba(20,89,255,0.45);
+  --glow2: rgba(139,47,255,0.4);
+
+  /* Type */
+  --display: 'Bebas Neue', sans-serif;
+  --body:    'Outfit', system-ui, sans-serif;
+
+  /* Motion */
+  --snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  font-family: var(--body);
+  background: var(--void);
+  color: var(--text);
+  overflow-x: hidden;
+  cursor: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--void); }
+::-webkit-scrollbar-thumb { background: var(--a1); border-radius: 2px; }
+
+/* ────────────────────────────────────────
+   CURSOR — magnetic, mix-blend difference
+──────────────────────────────────────── */
+#cur {
+  width: 14px; height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  position: fixed; z-index: 99999;
+  pointer-events: none;
+  transform: translate(-50%,-50%);
+  mix-blend-mode: difference;
+  transition: width .3s var(--snap), height .3s var(--snap);
+  will-change: transform;
+}
+#cur.big { width: 50px; height: 50px; }
+
+/* ────────────────────────────────────────
+   PRELOADER
+──────────────────────────────────────── */
+#preload {
+  position: fixed; inset: 0; z-index: 99998;
+  background: var(--void);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px;
+}
+.pre-word {
+  font-family: var(--display);
+  font-size: clamp(3rem,10vw,7rem);
+  letter-spacing: .02em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255,255,255,0.3);
+  overflow: hidden; position: relative;
+}
+.pre-fill {
+  position: absolute; inset: 0;
+  background: var(--grd);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transform: translateY(100%);
+  transition: transform .9s var(--snap);
+}
+.pre-bar {
+  width: 180px; height: 1px;
+  background: rgba(255,255,255,0.08);
+  position: relative; overflow: hidden;
+}
+.pre-prog {
+  position: absolute; inset: 0;
+  background: var(--grd);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .06s linear;
+}
+.pre-label {
+  font-size: 10px; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--dim);
+}
+
+/* ────────────────────────────────────────
+   NAV — ultra-thin, ghost until scroll
+──────────────────────────────────────── */
+#nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 900;
+  padding: 0 clamp(24px,5vw,72px);
+  height: 70px;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: background .5s, backdrop-filter .5s, border-bottom .5s;
+}
+#nav.solid {
+  background: rgba(3,3,10,0.82);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-bottom: 1px solid var(--rim);
+}
+.n-logo {
+  display: flex; align-items: center; gap: 11px;
+  text-decoration: none;
+}
+.n-mark {
+  width: 36px; height: 36px;
+  background: var(--grd);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-size: 15px; color: #fff;
+  box-shadow: 0 0 20px var(--glow1);
+  flex-shrink: 0;
+}
+.n-name { font-family: var(--display); font-size: 1.25rem; letter-spacing: .04em; color: #fff; }
+.n-links { display: flex; gap: 2px; list-style: none; }
+.n-links a {
+  padding: 7px 15px; font-size: 13px; font-weight: 500;
+  color: var(--dim); text-decoration: none;
+  border-radius: 100px;
+  transition: color .2s, background .2s;
+}
+.n-links a:hover { color: #fff; background: rgba(255,255,255,0.06); }
+.n-actions { display: flex; gap: 10px; align-items: center; }
+.n-wa {
+  display: flex; align-items: center; gap: 7px;
+  padding: 8px 18px; font-size: 13px; font-weight: 600;
+  color: rgba(255,255,255,0.6); text-decoration: none;
+  border: 1px solid var(--rim); border-radius: 100px;
+  transition: all .25s;
+}
+.n-wa:hover { color: #fff; border-color: rgba(255,255,255,0.22); background: rgba(255,255,255,0.05); }
+.n-cta {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 22px; font-size: 13px; font-weight: 700;
+  color: #fff; text-decoration: none;
+  background: var(--grd);
+  border-radius: 100px;
+  box-shadow: 0 0 30px var(--glow1);
+  transition: all .3s;
+}
+.n-cta:hover { box-shadow: 0 0 50px var(--glow2); transform: translateY(-1px); opacity: .9; }
+
+/* Mobile nav */
+.n-ham { display: none; flex-direction: column; gap: 5px; background: none; border: none; cursor: none; padding: 8px; }
+.n-ham span { width: 22px; height: 1.5px; background: var(--text); border-radius: 1px; transition: all .3s; }
+#mob-menu { display: none; position: fixed; inset: 0; z-index: 800; background: rgba(3,3,10,0.97); backdrop-filter: blur(40px); flex-direction: column; align-items: center; justify-content: center; gap: 32px; }
+#mob-menu.show { display: flex; }
+#mob-menu a { font-family: var(--display); font-size: clamp(2.5rem,8vw,5rem); letter-spacing: .04em; color: var(--text); text-decoration: none; transition: color .2s; }
+#mob-menu a:hover { color: var(--a1); }
+
+/* ────────────────────────────────────────
+   HERO — Jack-style: 100vh, giant type,
+   3D fluid background, organic shapes
+──────────────────────────────────────── */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+/* THREE.JS canvas */
+#bgCanvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; z-index: 0;
+}
+
+/* Organic fluid blob shapes — CSS-only, zero performance cost */
+.fluid-shape {
+  position: absolute; border-radius: 50%;
+  filter: blur(100px); pointer-events: none; z-index: 1;
+  animation: morphBlob var(--d, 22s) ease-in-out infinite alternate;
+}
+.fs-a {
+  width: min(700px,90vw); height: min(700px,90vw);
+  background: radial-gradient(circle at 40% 50%, rgba(20,89,255,.38), transparent 65%);
+  top: -20%; left: -15%; --d: 26s;
+}
+.fs-b {
+  width: min(600px,80vw); height: min(600px,80vw);
+  background: radial-gradient(circle at 60% 40%, rgba(139,47,255,.32), transparent 65%);
+  bottom: -15%; right: -18%; --d: 32s; animation-delay: -8s;
+}
+.fs-c {
+  width: min(450px,60vw); height: min(450px,60vw);
+  background: radial-gradient(circle, rgba(0,210,255,.16), transparent 65%);
+  top: 30%; left: 35%; --d: 20s; animation-delay: -4s;
+}
+@keyframes morphBlob {
+  0%   { transform: translate(0,0) scale(1) rotate(0deg); border-radius: 50% 60% 40% 70%; }
+  25%  { transform: translate(40px,-30px) scale(1.06) rotate(15deg); border-radius: 65% 35% 70% 45%; }
+  50%  { transform: translate(-30px,50px) scale(.94) rotate(-10deg); border-radius: 40% 65% 45% 70%; }
+  75%  { transform: translate(55px,25px) scale(1.04) rotate(20deg); border-radius: 70% 40% 55% 60%; }
+  100% { transform: translate(-20px,-40px) scale(1.08) rotate(-8deg); border-radius: 55% 70% 38% 62%; }
+}
+
+/* Depth vignette + bottom fog */
+.hero-fog {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    radial-gradient(ellipse 100% 60% at 50% 105%, var(--void) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 45% at 50% -5%, rgba(3,3,10,.6) 0%, transparent 50%),
+    radial-gradient(ellipse 30% 60% at -5% 50%, rgba(3,3,10,.5) 0%, transparent 50%),
+    radial-gradient(ellipse 30% 60% at 105% 50%, rgba(3,3,10,.5) 0%, transparent 50%);
+}
+
+/* ── GIANT HEADLINE — Jack style ── */
+.hero-body {
+  position: relative; z-index: 10;
+  text-align: center;
+  padding: 120px clamp(20px,5vw,80px) 60px;
+  width: 100%;
+  max-width: 1400px;
+}
+
+.h-badge {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 6px 18px 6px 8px;
+  background: rgba(20,89,255,.1);
+  border: 1px solid rgba(20,89,255,.25);
+  border-radius: 100px;
+  font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+  color: rgba(255,255,255,.65); margin-bottom: 28px;
+  opacity: 0; transform: translateY(20px);
+}
+.h-badge-dot {
+  width: 24px; height: 24px; background: var(--grd); border-radius: 100px;
+  display: flex; align-items: center; justify-content: center; font-size: 9px;
+}
+
+/* THE BIG TITLE */
+.h-title {
+  font-family: var(--display);
+  font-size: clamp(5.5rem, 15.5vw, 15rem);
+  line-height: .86;
+  letter-spacing: .01em;
+  color: #fff;
+  text-transform: uppercase;
+  position: relative;
+  margin-bottom: 0;
+}
+.h-line { display: block; overflow: hidden; }
+.h-word {
+  display: inline-block;
+  transform: translateY(110%);
+  will-change: transform;
+}
+/* Outline / ghost variant like Jack's "GLOBAL" */
+.h-stroke {
+  -webkit-text-stroke: 2px rgba(255,255,255,.18);
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+/* Gradient fill */
+.h-grad {
+  background: var(--grd);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+/* Small inline descriptor — Jack's "3D CREATOR" */
+.h-descriptor {
+  position: absolute; bottom: 12px; left: clamp(24px,5vw,72px);
+  font-size: clamp(.55rem,.85vw,.8rem);
+  font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--dim); line-height: 1.55;
+  text-align: left;
+  opacity: 0;
+}
+
+/* Subline + CTA below title */
+.h-row2 {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 24px; flex-wrap: wrap;
+  padding: 32px clamp(24px,5vw,72px) 0;
+  position: relative; z-index: 10;
+}
+.h-sub {
+  font-size: clamp(.9rem,1.4vw,1.05rem);
+  color: var(--dim); max-width: 420px;
+  line-height: 1.7; font-weight: 400;
+  opacity: 0; transform: translateY(24px);
+}
+.h-sub strong { color: rgba(255,255,255,.75); font-weight: 600; }
+.h-cta-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; opacity: 0; transform: translateY(24px); }
+.cta-primary {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 34px; font-size: 14px; font-weight: 700;
+  color: #fff; text-decoration: none;
+  background: var(--grd);
+  border-radius: 100px;
+  box-shadow: 0 0 50px var(--glow1), 0 0 100px rgba(20,89,255,.15);
+  position: relative; overflow: hidden;
+  transition: box-shadow .3s, transform .3s var(--snap);
+}
+.cta-primary::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.14), transparent);
+  opacity: 0; transition: opacity .3s;
+}
+.cta-primary:hover { box-shadow: 0 0 80px var(--glow2), 0 0 140px rgba(139,47,255,.25); transform: translateY(-2px) scale(1.02); }
+.cta-primary:hover::before { opacity: 1; }
+.cta-ghost {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 14px 28px; font-size: 14px; font-weight: 600;
+  color: rgba(255,255,255,.6); text-decoration: none;
+  border: 1px solid var(--rim); border-radius: 100px;
+  backdrop-filter: blur(8px);
+  transition: all .3s;
+}
+.cta-ghost:hover { color: #fff; border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.05); }
+
+/* Trust line */
+.h-trust {
+  display: flex; align-items: center; justify-content: center;
+  gap: 28px; flex-wrap: wrap;
+  padding: 36px clamp(24px,5vw,72px) 0;
+  position: relative; z-index: 10;
+  opacity: 0;
+}
+.h-trust-item { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: var(--dim); }
+.h-trust-icon { color: #3df0a0; }
+
+/* ── FLOATING 3D CARD (right side, big screens) ── */
+.hero-3d-card {
+  position: absolute; right: clamp(30px,5vw,70px); top: 50%;
+  transform: translateY(-50%) perspective(1000px) rotateY(-10deg) rotateX(5deg);
+  width: 270px;
+  background: rgba(7,7,26,.75);
+  backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid var(--rim);
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow:
+    0 50px 100px rgba(0,0,0,.7),
+    inset 0 1px 0 rgba(255,255,255,.09),
+    0 0 0 1px rgba(255,255,255,.04);
+  z-index: 12; opacity: 0;
+  animation: cardBob 8s ease-in-out infinite;
+}
+@keyframes cardBob {
+  0%,100% { transform: translateY(-50%) perspective(1000px) rotateY(-10deg) rotateX(5deg) translateZ(0); }
+  50%      { transform: translateY(calc(-50% - 20px)) perspective(1000px) rotateY(-12deg) rotateX(7deg) translateZ(24px); }
+}
+.card-shine {
+  position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255,255,255,.07) 0%, transparent 60%);
+  pointer-events: none;
+}
+.card-hd { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.card-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--grd); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 24px var(--glow1); flex-shrink: 0;
+}
+.card-t { font-size: 13px; font-weight: 700; color: #fff; }
+.card-s { font-size: 11px; color: var(--dim); margin-top: 2px; }
+/* Match bars */
+.match { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.match-lbl { font-size: 12px; color: var(--dim); font-weight: 500; }
+.match-rhs { display: flex; align-items: center; gap: 9px; }
+.mbar { width: 76px; height: 4px; background: rgba(255,255,255,.06); border-radius: 2px; overflow: hidden; }
+.mfill { height: 100%; border-radius: 2px; width: 0%; transition: width 1.6s var(--snap); }
+.mf-g { background: linear-gradient(90deg,var(--a1),#3df0a0); }
+.mf-b { background: linear-gradient(90deg,var(--a1),var(--a3)); }
+.mf-v { background: linear-gradient(90deg,var(--a2),var(--a3)); }
+.mpct { font-size: 11px; font-weight: 700; color: #fff; width: 28px; text-align: right; }
+.card-div { height: 1px; background: var(--rim); margin: 14px 0; }
+.card-price { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+.cp-old { color: var(--ghost); text-decoration: line-through; font-weight: 600; }
+.cp-new { color: #3df0a0; font-weight: 800; }
+
+/* Mini float badges */
+.f-badge {
+  position: absolute; z-index: 13;
+  background: rgba(7,7,26,.88); backdrop-filter: blur(20px);
+  border: 1px solid var(--rim); border-radius: 14px;
+  padding: 9px 14px; display: flex; align-items: center; gap: 9px;
+  font-size: 12px; font-weight: 600; color: var(--text);
+  box-shadow: 0 20px 50px rgba(0,0,0,.6); white-space: nowrap;
+  opacity: 0;
+}
+.fb-1 { left: clamp(30px,5vw,70px); top: 22%; animation: fbob1 7s ease-in-out infinite; }
+.fb-2 { left: clamp(30px,5vw,70px); bottom: 24%; animation: fbob2 8.5s ease-in-out infinite; }
+@keyframes fbob1 { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-15px)} }
+@keyframes fbob2 { 0%,100%{transform:translateY(0)} 50%{transform:translateY(12px)} }
+.fb-ico { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* Scroll prompt */
+.scroll-cue {
+  position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+  z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 9px;
+  opacity: 0;
+}
+.scroll-cue span { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+.scroll-wheel {
+  width: 24px; height: 42px; border: 1.5px solid rgba(255,255,255,.12);
+  border-radius: 12px; display: flex; justify-content: center; padding-top: 7px;
+}
+.scroll-ball { width: 4px; height: 8px; background: var(--a1); border-radius: 2px; animation: swb 2.2s ease-in-out infinite; }
+@keyframes swb { 0%,100%{transform:translateY(0);opacity:1} 80%{transform:translateY(14px);opacity:0} }
+
+/* ────────────────────────────────────────
+   MARQUEE
+──────────────────────────────────────── */
+.marquee-strip {
+  position: relative; z-index: 5;
+  border-top: 1px solid var(--rim);
+  border-bottom: 1px solid var(--rim);
+  background: rgba(7,7,26,.55); backdrop-filter: blur(10px);
+  padding: 13px 0; overflow: hidden;
+}
+.m-track {
+  display: flex; animation: mq 28s linear infinite;
+  width: max-content;
+}
+.m-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 38px; font-size: 13px; font-weight: 600;
+  color: var(--dim); white-space: nowrap; transition: color .2s;
+}
+.m-item:hover { color: var(--text); }
+.m-sep { color: var(--a1); font-size: 18px; }
+@keyframes mq { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+/* ────────────────────────────────────────
+   SECTIONS — shared styles
+──────────────────────────────────────── */
+section { position: relative; padding: 120px clamp(20px,5vw,80px); overflow: hidden; }
+
+.s-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase;
+  color: var(--a1); margin-bottom: 16px;
+}
+.s-eyebrow::before { content:''; width: 18px; height: 1px; background: var(--a1); }
+.s-h2 {
+  font-family: var(--display);
+  font-size: clamp(2.8rem, 5.5vw, 5rem);
+  letter-spacing: .02em; line-height: .92;
+  color: #fff; text-transform: uppercase; margin-bottom: 20px;
+}
+.s-p { font-size: 15px; color: var(--dim); line-height: 1.75; max-width: 490px; }
+.s-center { text-align: center; }
+.s-center .s-eyebrow { justify-content: center; }
+.s-center .s-eyebrow::before { display: none; }
+.s-center .s-p { margin: 0 auto; }
+
+/* ── STATS ── */
+#stats { background: var(--deep); }
+.stats-glow {
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--a1), var(--a2), transparent);
+  opacity: .6;
+}
+.stat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(195px,1fr));
+  gap: 2px; max-width: 1200px; margin: 64px auto 0;
+}
+.stat-card {
+  background: var(--glass); border: 1px solid var(--rim); border-radius: 20px;
+  padding: 40px 28px; text-align: center; position: relative; overflow: hidden;
+  transition: transform .4s var(--snap), background .3s; cursor: default;
+}
+.stat-card::before {
+  content:''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  opacity: 0; transition: opacity .3s;
+}
+.stat-card:nth-child(1)::before { background: var(--grd2); }
+.stat-card:nth-child(2)::before { background: linear-gradient(90deg,#3df0a0,var(--a1)); }
+.stat-card:nth-child(3)::before { background: var(--grd); }
+.stat-card:nth-child(4)::before { background: linear-gradient(90deg,#f59e0b,var(--a1)); }
+.stat-card:hover { transform: translateY(-7px) scale(1.02); background: rgba(255,255,255,.05); }
+.stat-card:hover::before { opacity: 1; }
+.stat-ico {
+  width: 52px; height: 52px; margin: 0 auto 18px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.stat-num {
+  font-family: var(--display);
+  font-size: 3.4rem; letter-spacing: .02em;
+  color: #fff; line-height: 1; margin-bottom: 7px;
+}
+.stat-lbl { font-size: 13px; color: var(--dim); font-weight: 500; }
+.stat-sub { font-size: 11px; color: var(--ghost); margin-top: 4px; }
+
+/* ── FEATURES ── */
+#features { background: var(--void); }
+.feat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(295px,1fr));
+  gap: 18px; max-width: 1200px; margin: 64px auto 0;
+}
+.feat-card {
+  background: var(--glass); border: 1px solid var(--rim);
+  border-radius: 20px; padding: 34px 30px;
+  position: relative; overflow: hidden;
+  transition: transform .45s var(--snap), border-color .3s, background .3s; cursor: default;
+}
+.feat-card::after {
+  content:''; position: absolute; inset: 0;
+  background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(139,47,255,.08) 0%, transparent 55%);
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+.feat-card:hover { transform: translateY(-8px); border-color: rgba(139,47,255,.28); }
+.feat-card:hover::after { opacity: 1; }
+.feat-ico {
+  width: 54px; height: 54px; border-radius: 15px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 22px; position: relative;
+}
+.feat-ico::before {
+  content:''; position: absolute; inset: 0; border-radius: inherit;
+  background: inherit; filter: blur(18px); opacity: .55; z-index: -1;
+}
+.feat-h3 {
+  font-family: var(--display);
+  font-size: 1.4rem; letter-spacing: .03em; color: #fff; margin-bottom: 10px;
+}
+.feat-p { font-size: 13px; color: var(--dim); line-height: 1.7; margin-bottom: 16px; }
+.feat-tag { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+
+/* ── PROCESS ── */
+#process { background: var(--deep); }
+.proc-wrap { max-width: 1100px; margin: 64px auto 0; position: relative; }
+.proc-line {
+  position: absolute; top: 54px; left: 10%; right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--a1) 20%, var(--a2) 80%, transparent);
+  opacity: .3;
+}
+.proc-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 22px; }
+.proc-step { text-align: center; }
+.proc-num {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--rim);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 18px;
+  font-family: var(--display); font-size: 1.5rem; letter-spacing: .03em; color: var(--dim);
+  transition: all .35s;
+}
+.proc-step:hover .proc-num { background: var(--grd); border-color: transparent; color: #fff; box-shadow: 0 0 30px var(--glow2); }
+.proc-t { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 7px; }
+.proc-d { font-size: 13px; color: var(--dim); line-height: 1.6; }
+
+/* ── PRICING ── */
+#pricing { background: var(--void); }
+.price-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(275px,1fr));
+  gap: 18px; max-width: 980px; margin: 64px auto 0;
+}
+.price-card {
+  background: var(--glass); border: 1px solid var(--rim);
+  border-radius: 24px; padding: 34px 30px; position: relative; overflow: hidden;
+  transition: transform .4s var(--snap), border-color .3s;
+}
+.price-card:hover { transform: translateY(-7px); }
+.price-card.pop {
+  background: rgba(20,89,255,.06);
+  border-color: rgba(139,47,255,.35);
+  box-shadow: 0 0 70px rgba(139,47,255,.12);
+}
+.price-card.pop:hover { border-color: rgba(139,47,255,.55); transform: translateY(-12px); }
+.pop-badge {
+  position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+  background: var(--grd); color: #fff; font-size: 10px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase;
+  padding: 5px 20px; border-radius: 0 0 12px 12px;
+}
+.p-name { font-size: 12px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .09em; margin-bottom: 5px; }
+.p-tagline { font-size: 12px; color: var(--ghost); margin-bottom: 26px; }
+.p-amount {
+  font-family: var(--display);
+  font-size: 3.8rem; letter-spacing: .01em;
+  color: #fff; line-height: 1; margin-bottom: 4px;
+}
+.p-amount.pop-price { background: var(--grd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.p-cadence { font-size: 12px; color: var(--dim); margin-bottom: 26px; }
+.p-list { list-style: none; margin-bottom: 28px; }
+.p-list li {
+  display: flex; align-items: flex-start; gap: 9px;
+  font-size: 13px; color: rgba(255,255,255,.55);
+  padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.04);
+}
+.p-list li:last-child { border-bottom: none; }
+.p-chk { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+.p-btn {
+  display: block; width: 100%; padding: 13px; text-align: center;
+  font-size: 13px; font-weight: 700; border-radius: 13px;
+  text-decoration: none; cursor: none; transition: all .3s;
+}
+.p-btn-out { color: var(--dim); border: 1px solid var(--rim); background: transparent; }
+.p-btn-out:hover { color: #fff; border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.04); }
+.p-btn-fill { color: #fff; background: var(--grd); border: 1px solid transparent; box-shadow: 0 8px 30px var(--glow1); }
+.p-btn-fill:hover { box-shadow: 0 12px 42px var(--glow2); transform: translateY(-1px); }
+.p-btn-gold { color: #f59e0b; border: 1px solid rgba(245,158,11,.3); background: transparent; }
+.p-btn-gold:hover { background: rgba(245,158,11,.07); }
+
+.guarantee-bar {
+  max-width: 980px; margin: 24px auto 0;
+  background: rgba(61,240,160,.05); border: 1px solid rgba(61,240,160,.14);
+  border-radius: 14px; padding: 16px 24px;
+  display: flex; align-items: center; justify-content: center; gap: 11px;
+  font-size: 13px; color: rgba(255,255,255,.5);
+}
+
+/* ── STORIES ── */
+#stories { background: var(--deep); }
+.story-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(290px,1fr));
+  gap: 18px; max-width: 1100px; margin: 64px auto 0;
+}
+.story-card {
+  background: var(--surface); border: 1px solid var(--rim);
+  border-radius: 22px; overflow: hidden;
+  transition: transform .4s var(--snap), border-color .3s;
+}
+.story-card:hover { transform: translateY(-9px); border-color: rgba(255,255,255,.13); }
+.story-hd {
+  height: 150px; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.story-av {
+  width: 68px; height: 68px; border-radius: 50%;
+  background: rgba(255,255,255,.12); backdrop-filter: blur(20px);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem; border: 2px solid rgba(255,255,255,.14);
+  box-shadow: 0 20px 40px rgba(0,0,0,.4);
+}
+.s-tag1, .s-tag2 {
+  position: absolute; bottom: 12px;
+  font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 100px;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(10px);
+}
+.s-tag1 { left: 12px; border: 1px solid rgba(255,255,255,.1); color: rgba(255,255,255,.75); }
+.s-tag2 { right: 12px; border: 1px solid rgba(20,89,255,.3); color: var(--a3); }
+.story-body { padding: 22px; }
+.story-q { font-size: 14px; font-weight: 600; color: #fff; line-height: 1.55; margin-bottom: 10px; }
+.story-q::before { content:'"'; color: var(--a1); font-size: 1.3em; }
+.story-q::after  { content:'"'; color: var(--a1); font-size: 1.3em; }
+.story-bio { font-size: 12px; color: var(--dim); margin-bottom: 13px; }
+.story-meta { display: flex; gap: 14px; flex-wrap: wrap; }
+.s-m { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ghost); }
+
+/* ── FAQ ── */
+#faq { background: var(--void); }
+.faq-wrap { max-width: 740px; margin: 64px auto 0; }
+.faq-row { border-bottom: 1px solid var(--rim); }
+.faq-q-btn {
+  width: 100%; padding: 20px 0; background: none; border: none; cursor: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left;
+}
+.faq-q { font-size: 16px; font-weight: 600; color: rgba(255,255,255,.82); line-height: 1.5; }
+.faq-arr {
+  width: 28px; height: 28px; flex-shrink: 0;
+  background: var(--glass); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; color: var(--dim);
+  transition: transform .35s var(--snap), background .25s, color .25s;
+}
+.faq-row.open .faq-arr { transform: rotate(180deg); background: rgba(139,47,255,.14); color: var(--a2); }
+.faq-body { max-height: 0; overflow: hidden; transition: max-height .45s var(--snap); }
+.faq-row.open .faq-body { max-height: 380px; }
+.faq-body p { font-size: 14px; color: var(--dim); line-height: 1.75; padding-bottom: 18px; }
+
+/* ── CONTACT ── */
+#contact { background: var(--deep); }
+.contact-grid {
+  display: grid; grid-template-columns: 1fr 1.1fr;
+  gap: 60px; align-items: start; max-width: 1100px; margin: 64px auto 0;
+}
+.ci-h3 {
+  font-family: var(--display);
+  font-size: clamp(2.2rem,4vw,3.4rem); letter-spacing: .02em;
+  color: #fff; text-transform: uppercase; line-height: .95; margin-bottom: 18px;
+}
+.ci-h3 .accent { background: var(--grd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.ci-p { font-size: 14px; color: var(--dim); line-height: 1.75; margin-bottom: 36px; }
+.ch {
+  display: flex; align-items: flex-start; gap: 15px;
+  margin-bottom: 20px; padding: 18px 22px;
+  background: var(--glass); border: 1px solid var(--rim); border-radius: 15px;
+  text-decoration: none; transition: all .3s var(--snap);
+}
+.ch:hover { border-color: rgba(255,255,255,.13); background: rgba(255,255,255,.045); transform: translateX(5px); }
+.ch-ico { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ch-t { font-size: 14px; font-weight: 700; color: #fff; }
+.ch-d { font-size: 12px; color: var(--dim); margin-top: 2px; }
+.ch-v { font-size: 12px; font-weight: 600; margin-top: 3px; }
+
+/* Form */
+.c-form {
+  background: rgba(7,7,26,.75); border: 1px solid var(--rim); border-radius: 22px;
+  padding: 34px; position: relative; backdrop-filter: blur(24px);
+}
+.c-form::before {
+  content:''; position: absolute; top: 0; left: 25%; right: 25%; height: 1px;
+  background: linear-gradient(90deg,transparent,var(--a1),var(--a2),transparent);
+}
+.cf-t { font-family: var(--display); font-size: 1.6rem; letter-spacing: .03em; color: #fff; text-transform: uppercase; margin-bottom: 5px; }
+.cf-s { font-size: 13px; color: var(--dim); margin-bottom: 26px; }
+.f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.f-single { margin-bottom: 12px; }
+.f-lbl { display: block; font-size: 11px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px; }
+.f-in {
+  width: 100%; padding: 11px 15px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+  border-radius: 11px; color: var(--text); font-family: var(--body); font-size: 13px;
+  outline: none; transition: border-color .2s, box-shadow .2s;
+  -webkit-appearance: none; appearance: none;
+}
+.f-in::placeholder { color: var(--ghost); }
+.f-in:focus { border-color: rgba(139,47,255,.5); box-shadow: 0 0 0 3px rgba(139,47,255,.1); }
+.f-radios { display: flex; flex-wrap: wrap; gap: 9px; }
+.f-r { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); cursor: none; }
+.f-r input { accent-color: var(--a1); width: 14px; height: 14px; }
+.f-consent { display: flex; align-items: flex-start; gap: 9px; font-size: 11px; color: var(--dim); margin: 14px 0 22px; cursor: none; }
+.f-consent input { accent-color: var(--a1); width: 14px; height: 14px; flex-shrink: 0; margin-top: 1px; }
+.f-status { display: none; padding: 11px 15px; border-radius: 10px; font-size: 13px; font-weight: 500; margin-bottom: 14px; }
+.f-status.ok  { display: block; background: rgba(61,240,160,.1); border: 1px solid rgba(61,240,160,.22); color: #3df0a0; }
+.f-status.bad { display: block; background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.22); color: #f87171; }
+.f-submit {
+  width: 100%; padding: 14px; background: var(--grd); color: #fff;
+  font-size: 14px; font-weight: 700; border: none; border-radius: 13px; cursor: none;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  box-shadow: 0 8px 30px var(--glow1); transition: all .3s;
+}
+.f-submit:hover:not(:disabled) { box-shadow: 0 12px 42px var(--glow2); opacity: .9; transform: translateY(-1px); }
+.f-submit:disabled { opacity: .5; }
+@keyframes fspin { to { transform: rotate(360deg); } }
+.spin { animation: fspin 1s linear infinite; }
+.enc-note { text-align: center; font-size: 11px; color: var(--ghost); margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+
+/* ── FOOTER ── */
+footer { background: var(--void); border-top: 1px solid var(--rim); padding: 60px clamp(20px,5vw,80px) 36px; }
+.ft-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 44px; max-width: 1200px; margin: 0 auto 44px; }
+.ft-brand p { font-size: 13px; color: var(--dim); line-height: 1.7; margin: 14px 0 22px; max-width: 255px; }
+.soc { display: flex; gap: 9px; }
+.soc-btn { width: 34px; height: 34px; border-radius: 9px; background: var(--glass); border: 1px solid var(--rim); display: flex; align-items: center; justify-content: center; color: var(--dim); text-decoration: none; transition: all .25s; }
+.soc-btn:hover { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.15); }
+.ft-col h4 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.3); margin-bottom: 18px; }
+.ft-col ul { list-style: none; }
+.ft-col li { margin-bottom: 9px; }
+.ft-col a { font-size: 13px; color: var(--dim); text-decoration: none; transition: color .2s; }
+.ft-col a:hover { color: var(--text); }
+.ft-bot { max-width: 1200px; margin: 0 auto; padding-top: 26px; border-top: 1px solid var(--rim); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.ft-bot p { font-size: 12px; color: var(--ghost); }
+.ft-reg { display: flex; gap: 20px; }
+.ft-reg span { font-size: 11px; color: var(--ghost); display: flex; align-items: center; gap: 4px; }
+
+/* WA FAB */
+#wa-fab {
+  position: fixed; bottom: 26px; right: 26px; z-index: 800;
+  width: 56px; height: 56px; border-radius: 50%; background: #25d366;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; text-decoration: none; cursor: none;
+  box-shadow: 0 8px 30px rgba(37,211,102,.45);
+  transition: transform .3s var(--snap), box-shadow .3s; opacity: 0;
+}
+#wa-fab:hover { transform: scale(1.12); box-shadow: 0 12px 42px rgba(37,211,102,.6); }
+.wa-tip { position: absolute; right: 66px; background: var(--surface); border: 1px solid var(--rim); color: var(--text); font-size: 12px; font-weight: 600; padding: 7px 13px; border-radius: 9px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+#wa-fab:hover .wa-tip { opacity: 1; }
+
+/* TOAST */
+#toast { position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%) translateY(120px); z-index: 99997; background: var(--surface); border: 1px solid var(--rim); padding: 13px 22px; border-radius: 13px; font-size: 13px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 9px; box-shadow: 0 18px 55px rgba(0,0,0,.6); backdrop-filter: blur(20px); transition: transform .4s var(--snap), opacity .3s; opacity: 0; pointer-events: none; }
+#toast.on { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+
+/* GRAIN OVERLAY */
+.grain { position: fixed; inset: 0; z-index: 99990; pointer-events: none; opacity: .022; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* SCROLL REVEAL */
+.rv { opacity: 0; transform: translateY(48px); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1100px) {
+  .hero-3d-card, .fb-1, .fb-2 { display: none; }
+  .proc-grid { grid-template-columns: repeat(3,1fr); }
+  .contact-grid { grid-template-columns: 1fr; }
+  .ft-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 768px) {
+  .n-links, .n-actions { display: none; }
+  .n-ham { display: flex; }
+  .proc-grid { grid-template-columns: repeat(2,1fr); }
+  .proc-line { display: none !important; }
+  .ft-grid { grid-template-columns: 1fr; gap: 28px; }
+  .f-row { grid-template-columns: 1fr; }
+  .h-row2 { flex-direction: column; align-items: center; text-align: center; }
+}
+@media (max-width: 480px) {
+  section { padding: 80px 20px; }
+  .price-grid, .story-grid, .feat-grid { grid-template-columns: 1fr; }
+  .proc-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+<div id="cur"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ══ PRELOADER ══ -->
+<div id="preload">
+  <div class="pre-word">
+    SHIKSHA<span class="pre-fill" id="pFill">SHIKSHA</span>
+  </div>
+  <div class="pre-bar"><div class="pre-prog" id="pBar"></div></div>
+  <div class="pre-label" id="pTxt">Loading experience</div>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav id="nav">
+  <a href="#" class="n-logo">
+    <div class="n-mark">SB</div>
+    <span class="n-name">ShikshaBridge</span>
+  </a>
+  <ul class="n-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#stories">Stories</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ul>
+  <div class="n-actions">
+    <a href="https://wa.me/8801850440388" target="_blank" rel="noopener" class="n-wa">
+      <i data-lucide="message-circle" style="width:14px;height:14px;color:#3df0a0"></i> WhatsApp
+    </a>
+    <a href="#contact" class="n-cta">
+      Start Free <i data-lucide="arrow-right" style="width:14px;height:14px"></i>
+    </a>
+  </div>
+  <button class="n-ham" id="nHam" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<div id="mob-menu">
+  <a href="#features"  onclick="closeMob()">Features</a>
+  <a href="#process"   onclick="closeMob()">Process</a>
+  <a href="#pricing"   onclick="closeMob()">Pricing</a>
+  <a href="#stories"   onclick="closeMob()">Stories</a>
+  <a href="#contact"   onclick="closeMob()">Start Free</a>
+</div>
+
+<!-- ══ HERO ══ -->
+<section id="hero">
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Fluid organic shapes — CSS animated -->
+  <div class="fluid-shape fs-a" aria-hidden="true"></div>
+  <div class="fluid-shape fs-b" aria-hidden="true"></div>
+  <div class="fluid-shape fs-c" aria-hidden="true"></div>
+  <div class="hero-fog"         aria-hidden="true"></div>
+
+  <!-- Left float badge -->
+  <div class="f-badge fb-1" id="fb1">
+    <div class="fb-ico" style="background:rgba(61,240,160,.1)">🎓</div>
+    <div>
+      <div style="font-size:13px;color:#fff;font-weight:700">1,247+ Placed</div>
+      <div style="font-size:11px;color:var(--dim)">Students guided globally</div>
+    </div>
+  </div>
+
+  <!-- Bottom-left float badge -->
+  <div class="f-badge fb-2" id="fb2">
+    <div class="fb-ico" style="background:rgba(20,89,255,.12)">💰</div>
+    <div>
+      <div style="font-size:13px;color:#fff;font-weight:700">$50 – $160</div>
+      <div style="font-size:11px;color:var(--dim)">vs $6,000+ agencies</div>
+    </div>
+  </div>
+
+  <!-- MAIN HERO BODY -->
+  <div class="hero-body">
+    <!-- Badge -->
+    <div class="h-badge" id="hBadge">
+      <span class="h-badge-dot">✦</span>
+      Now Serving Bangladesh & Beyond
+    </div>
+
+    <!-- GIANT JACK-STYLE TYPE -->
+    <div class="h-title" id="hTitle">
+      <span class="h-line">
+        <span class="h-word">YOUR&nbsp;</span><span class="h-word h-stroke">GLOBAL</span>
+      </span>
+      <span class="h-line">
+        <span class="h-word h-grad">EDUCATION</span>
+      </span>
+      <span class="h-line">
+        <span class="h-word">JOURNEY&nbsp;</span><span class="h-word">STARTS</span>
+      </span>
+      <span class="h-line" style="font-size:.85em">
+        <span class="h-word">HERE</span>
+      </span>
+    </div>
+
+    <!-- Jack-style bottom-left descriptor -->
+    <div class="h-descriptor" id="hDesc">
+      AN AI-POWERED BRIDGE<br>
+      CONNECTING BANGLADESH<br>
+      TO THE WORLD
+    </div>
+  </div>
+
+  <!-- Row below title: sub + CTA (Jack has "Contact Me" pill bottom-right) -->
+  <div class="h-row2">
+    <p class="h-sub" id="hSub">
+      AI-powered matching connects you with the right universities and scholarships.
+      <strong>Transparent pricing. Human guidance.</strong> Zero hidden fees.
+    </p>
+    <div class="h-cta-group" id="hCtas">
+      <a href="#contact" class="cta-primary">
+        Get Free Assessment
+        <i data-lucide="sparkles" style="width:17px;height:17px"></i>
+      </a>
+      <a href="#process" class="cta-ghost">
+        <i data-lucide="play-circle" style="width:16px;height:16px;color:var(--a1)"></i>
+        How It Works
+      </a>
+    </div>
+  </div>
+
+  <div class="h-trust" id="hTrust">
+    <div class="h-trust-item"><i data-lucide="shield-check" class="h-trust-icon" style="width:14px;height:14px"></i> Registered Business</div>
+    <div class="h-trust-item"><i data-lucide="file-text" style="width:14px;height:14px;color:var(--a1)"></i> Official Invoices</div>
+    <div class="h-trust-item"><i data-lucide="refresh-ccw" style="width:14px;height:14px;color:#f59e0b"></i> Money-Back Guarantee</div>
+    <div class="h-trust-item"><i data-lucide="lock" style="width:14px;height:14px;color:var(--a2)"></i> Encrypted Data</div>
+  </div>
+
+  <!-- Floating 3D card (right, desktop only) -->
+  <div class="hero-3d-card" id="hCard">
+    <div class="card-shine"></div>
+    <div class="card-hd">
+      <div class="card-icon">
+        <i data-lucide="compass" style="width:20px;height:20px;color:#fff"></i>
+      </div>
+      <div>
+        <div class="card-t">AI Match Score</div>
+        <div class="card-s">Personalised for you</div>
+      </div>
+    </div>
+    <div class="match"><span class="match-lbl">🇩🇪 Germany</span><div class="match-rhs"><div class="mbar"><div class="mfill mf-g" data-w="94"></div></div><span class="mpct">94%</span></div></div>
+    <div class="match"><span class="match-lbl">🇮🇹 Italy</span><div class="match-rhs"><div class="mbar"><div class="mfill mf-b" data-w="89"></div></div><span class="mpct">89%</span></div></div>
+    <div class="match"><span class="match-lbl">🇹🇼 Taiwan</span><div class="match-rhs"><div class="mbar"><div class="mfill mf-v" data-w="85"></div></div><span class="mpct">85%</span></div></div>
+    <div class="card-div"></div>
+    <div class="card-price"><span style="color:var(--dim)">Traditional Agency</span><span class="cp-old">$6,000+</span></div>
+    <div class="card-price"><span style="color:rgba(255,255,255,.7);font-weight:600">ShikshaBridge</span><span class="cp-new">$50–$160</span></div>
+  </div>
+
+  <div class="scroll-cue" id="scrollCue">
+    <span>Scroll</span>
+    <div class="scroll-wheel"><div class="scroll-ball"></div></div>
+  </div>
+</section>
+
+<!-- ══ MARQUEE ══ -->
+<div class="marquee-strip" aria-label="Study destinations">
+  <div class="m-track">
+    <div class="m-item">🇩🇪 Germany <span class="m-sep">✦</span></div>
+    <div class="m-item">🇮🇹 Italy <span class="m-sep">✦</span></div>
+    <div class="m-item">🇹🇼 Taiwan <span class="m-sep">✦</span></div>
+    <div class="m-item">🇵🇱 Poland <span class="m-sep">✦</span></div>
+    <div class="m-item">🇳🇴 Norway <span class="m-sep">✦</span></div>
+    <div class="m-item">🇦🇺 Australia <span class="m-sep">✦</span></div>
+    <div class="m-item">🇨🇦 Canada <span class="m-sep">✦</span></div>
+    <div class="m-item">🇺🇸 USA <span class="m-sep">✦</span></div>
+    <div class="m-item">🇭🇺 Hungary <span class="m-sep">✦</span></div>
+    <div class="m-item">🇷🇴 Romania <span class="m-sep">✦</span></div>
+    <!-- duplicate for seamless loop -->
+    <div class="m-item">🇩🇪 Germany <span class="m-sep">✦</span></div>
+    <div class="m-item">🇮🇹 Italy <span class="m-sep">✦</span></div>
+    <div class="m-item">🇹🇼 Taiwan <span class="m-sep">✦</span></div>
+    <div class="m-item">🇵🇱 Poland <span class="m-sep">✦</span></div>
+    <div class="m-item">🇳🇴 Norway <span class="m-sep">✦</span></div>
+    <div class="m-item">🇦🇺 Australia <span class="m-sep">✦</span></div>
+    <div class="m-item">🇨🇦 Canada <span class="m-sep">✦</span></div>
+    <div class="m-item">🇺🇸 USA <span class="m-sep">✦</span></div>
+    <div class="m-item">🇭🇺 Hungary <span class="m-sep">✦</span></div>
+    <div class="m-item">🇷🇴 Romania <span class="m-sep">✦</span></div>
+  </div>
+</div>
+
+<!-- ══ STATS ══ -->
+<section id="stats">
+  <div class="stats-glow"></div>
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="s-center rv">
+      <div class="s-eyebrow">Our Impact</div>
+      <h2 class="s-h2">Numbers That Matter</h2>
+      <p class="s-p">Every number represents a real dream fulfilled, a family supported, a future reimagined.</p>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card rv">
+        <div class="stat-ico" style="background:rgba(20,89,255,.12)"><i data-lucide="users" style="width:22px;height:22px;color:var(--a1)"></i></div>
+        <div class="stat-num" data-count="1247">0</div>
+        <div class="stat-lbl">Students Guided</div>
+        <div class="stat-sub">Since 2024</div>
+      </div>
+      <div class="stat-card rv">
+        <div class="stat-ico" style="background:rgba(61,240,160,.1)"><i data-lucide="wallet" style="width:22px;height:22px;color:#3df0a0"></i></div>
+        <div class="stat-num" style="color:#3df0a0" data-count="52">0</div>
+        <div class="stat-lbl">Crore BDT Saved</div>
+        <div class="stat-sub">vs Traditional Agencies</div>
+      </div>
+      <div class="stat-card rv">
+        <div class="stat-ico" style="background:rgba(139,47,255,.1)"><i data-lucide="globe" style="width:22px;height:22px;color:#c084fc"></i></div>
+        <div class="stat-num" style="color:#c084fc" data-count="15">0</div>
+        <div class="stat-lbl">Countries Covered</div>
+        <div class="stat-sub">And Growing</div>
+      </div>
+      <div class="stat-card rv">
+        <div class="stat-ico" style="background:rgba(245,158,11,.1)"><i data-lucide="star" style="width:22px;height:22px;color:#fbbf24"></i></div>
+        <div class="stat-num" style="color:#fbbf24" data-count="98">0</div>
+        <div class="stat-lbl">% Satisfaction</div>
+        <div class="stat-sub">Student Rated</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FEATURES ══ -->
+<section id="features">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="s-center rv">
+      <div class="s-eyebrow">Platform</div>
+      <h2 class="s-h2">Built for Your Success</h2>
+      <p class="s-p">Every feature designed to remove barriers and amplify opportunities for Bangladeshi students.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card rv"><div class="feat-ico" style="background:linear-gradient(135deg,#1459ff,#1e40af)"><i data-lucide="brain-circuit" style="width:25px;height:25px;color:#fff"></i></div><h3 class="feat-h3">Intelligent Matching</h3><p class="feat-p">40+ data points — academics, finances, family obligations, career goals — ranked into top destinations with probability scores.</p><span class="feat-tag" style="color:var(--a1)">94% match accuracy</span></div>
+      <div class="feat-card rv"><div class="feat-ico" style="background:linear-gradient(135deg,#059669,#065f46)"><i data-lucide="pie-chart" style="width:25px;height:25px;color:#fff"></i></div><h3 class="feat-h3">Financial Clarity</h3><p class="feat-p">Real cost breakdowns: tuition, living, part-time work potential, remittance capacity. Zero surprises at any stage.</p><span class="feat-tag" style="color:#3df0a0">Full transparency</span></div>
+      <div class="feat-card rv"><div class="feat-ico" style="background:linear-gradient(135deg,#8b2fff,#4c1d95)"><i data-lucide="file-check" style="width:25px;height:25px;color:#fff"></i></div><h3 class="feat-h3">Document Mastery</h3><p class="feat-p">AI-assisted SOP drafts reviewed by human experts. Country-specific checklists. Zero document rejection history.</p><span class="feat-tag" style="color:#c084fc">Error-free guarantee</span></div>
+      <div class="feat-card rv"><div class="feat-ico" style="background:linear-gradient(135deg,#d97706,#92400e)"><i data-lucide="stamp" style="width:25px;height:25px;color:#fff"></i></div><h3 class="feat-h3">Visa Navigation</h3><p class="feat-p">Country-specific checklists, mock interviews, and embassy guidance. We prepare you for every possible question.</p><span class="feat-tag" style="color:#fbbf24">92% visa success rate</span></div>
+      <div class="feat-card rv"><div class="feat-ico" style="background:linear-gradient(135deg,#0891b2,#164e63)"><i data-lucide="network" style="width:25px;height:25px;color:#fff"></i></div><h3 class="feat-h3">Global Alumni Network</h3><p class="feat-p">Verified Bangladeshi alumni in your target country. Airport pickup to first job — you are never alone abroad.</p><span class="feat-tag" style="color:#00d2ff">500+ active mentors</span></div>
+      <div class="feat-card rv"><div class="feat-ico" style="background:linear-gradient(135deg,#db2777,#831843)"><i data-lucide="briefcase" style="width:25px;height:25px;color:#fff"></i></div><h3 class="feat-h3">Work-Study Optimised</h3><p class="feat-p">Destinations where you can work part-time, support your family, and build a career simultaneously.</p><span class="feat-tag" style="color:#f472b6">Family-first approach</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ PROCESS ══ -->
+<section id="process">
+  <div style="max-width:1100px;margin:0 auto">
+    <div class="s-center rv">
+      <div class="s-eyebrow">How It Works</div>
+      <h2 class="s-h2">Five Steps to Your Dream</h2>
+      <p class="s-p">Seamless from first message to departure day.</p>
+    </div>
+    <div class="proc-wrap">
+      <div class="proc-line" id="procLine"></div>
+      <div class="proc-grid">
+        <div class="proc-step rv"><div class="proc-num">01</div><div class="proc-t">Connect</div><div class="proc-d">Reach out via WhatsApp or form. Share your profile and aspirations.</div></div>
+        <div class="proc-step rv"><div class="proc-num">02</div><div class="proc-t">Discover</div><div class="proc-d">30-min call. We analyse your situation and present optimal options.</div></div>
+        <div class="proc-step rv"><div class="proc-num">03</div><div class="proc-t">Prepare</div><div class="proc-d">Document checklists, SOP drafting, application forms — all guided step by step.</div></div>
+        <div class="proc-step rv"><div class="proc-num">04</div><div class="proc-t">Apply</div><div class="proc-d">Submit to universities with support. Real-time WhatsApp status updates.</div></div>
+        <div class="proc-step rv"><div class="proc-num">✈</div><div class="proc-t">Fly</div><div class="proc-d">Visa approved? Pre-departure kit, alumni connect, lifelong community.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ PRICING ══ -->
+<section id="pricing">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="s-center rv">
+      <div class="s-eyebrow">Pricing</div>
+      <h2 class="s-h2">Transparent. Fair. Accessible.</h2>
+      <p class="s-p">One-time payment covers everything. No hidden fees. No renewals.</p>
+      <div style="margin-top:18px;display:inline-flex;align-items:center;gap:12px;background:var(--glass);border:1px solid var(--rim);border-radius:100px;padding:9px 20px;font-size:12px">
+        <span style="color:var(--dim)">Traditional Agency:</span>
+        <span style="color:var(--ghost);text-decoration:line-through;font-weight:600">$6,000+</span>
+        <span style="color:var(--ghost)">→</span>
+        <span style="color:#3df0a0;font-weight:700">ShikshaBridge: $50–$160</span>
+        <span style="font-size:10px;background:rgba(61,240,160,.1);color:#3df0a0;padding:3px 9px;border-radius:100px;font-weight:700">97% savings</span>
+      </div>
+    </div>
+    <div class="price-grid">
+      <div class="price-card rv">
+        <div class="p-name">Essential</div><div class="p-tagline">For the self-driven student</div>
+        <div class="p-amount">$50</div><div class="p-cadence">one-time payment</div>
+        <ul class="p-list">
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a1)"></i>Profile analysis & country matching (3)</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a1)"></i>Document checklist per country</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a1)"></i>Application form guidance</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a1)"></i>Email support (48h response)</li>
+        </ul>
+        <a href="#contact" class="p-btn p-btn-out">Get Started</a>
+      </div>
+      <div class="price-card pop rv">
+        <div class="pop-badge">Most Popular</div>
+        <div class="p-name">Professional</div><div class="p-tagline">Full-service guidance</div>
+        <div class="p-amount pop-price">$100</div><div class="p-cadence">one-time payment</div>
+        <ul class="p-list">
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a2)"></i>Everything in Essential, plus:</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a2)"></i>5 university shortlist with deadlines</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a2)"></i>AI SOP draft + human expert review</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a2)"></i>Scholarship search & application help</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a2)"></i>Visa mock interview session</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a2)"></i>Pre-departure preparation kit</li>
+          <li><i data-lucide="check" class="p-chk" style="color:var(--a2)"></i>WhatsApp priority support (24h)</li>
+        </ul>
+        <a href="#contact" class="p-btn p-btn-fill">Choose Professional</a>
+      </div>
+      <div class="price-card rv">
+        <div class="p-name">Premium</div><div class="p-tagline">White-glove experience</div>
+        <div class="p-amount">$160</div><div class="p-cadence">one-time payment</div>
+        <ul class="p-list">
+          <li><i data-lucide="check" class="p-chk" style="color:#f59e0b"></i>Everything in Professional, plus:</li>
+          <li><i data-lucide="check" class="p-chk" style="color:#f59e0b"></i>10 university shortlist</li>
+          <li><i data-lucide="check" class="p-chk" style="color:#f59e0b"></i>Priority mentor matching (alumni)</li>
+          <li><i data-lucide="check" class="p-chk" style="color:#f59e0b"></i>Deep financial planning session</li>
+          <li><i data-lucide="check" class="p-chk" style="color:#f59e0b"></i>Post-arrival 3-month support</li>
+          <li><i data-lucide="check" class="p-chk" style="color:#f59e0b"></i>Dedicated counsellor assigned</li>
+        </ul>
+        <a href="#contact" class="p-btn p-btn-gold">Choose Premium</a>
+      </div>
+    </div>
+    <div class="guarantee-bar rv">
+      <i data-lucide="shield-check" style="width:18px;height:18px;color:#3df0a0;flex-shrink:0"></i>
+      <span>7-Day Money-Back Guarantee — if we can't find viable options for your profile, full refund. No questions asked.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══ STORIES ══ -->
+<section id="stories">
+  <div style="max-width:1100px;margin:0 auto">
+    <div class="s-center rv">
+      <div class="s-eyebrow">Success Stories</div>
+      <h2 class="s-h2">Real Journeys, Real Impact</h2>
+      <p class="s-p">Every story is a bridge crossed, a family uplifted, a future unlocked.</p>
+    </div>
+    <div class="story-grid">
+      <div class="story-card rv">
+        <div class="story-hd" style="background:linear-gradient(135deg,#1e3a8a,#4c1d95)">
+          <div class="story-av">👨‍⚕️</div>
+          <div class="s-tag1">🇩🇪 Germany</div><div class="s-tag2">MBBS Student</div>
+        </div>
+        <div class="story-body">
+          <div class="story-q">I now earn €1,200/month specialising in Berlin. Zero tuition, strong work rights.</div>
+          <div class="story-bio">Medical Graduate → Specialisation, Berlin</div>
+          <div class="story-meta"><div class="s-m"><i data-lucide="wallet" style="width:11px;height:11px;color:#3df0a0"></i> Saves €800/mo</div><div class="s-m"><i data-lucide="send" style="width:11px;height:11px;color:var(--a1)"></i> Sends €300 home</div></div>
+        </div>
+      </div>
+      <div class="story-card rv">
+        <div class="story-hd" style="background:linear-gradient(135deg,#065f46,#1e3a8a)">
+          <div class="story-av">👨‍💻</div>
+          <div class="s-tag1">🇮🇹 Italy</div><div class="s-tag2">CS Masters</div>
+        </div>
+        <div class="story-body">
+          <div class="story-q">Family income was under $250/month. My tuition became €0 through ISEE. Working part-time in Milan.</div>
+          <div class="story-bio">BSc Computer Science → Masters, Milan</div>
+          <div class="story-meta"><div class="s-m"><i data-lucide="wallet" style="width:11px;height:11px;color:#3df0a0"></i> Tuition: €0</div><div class="s-m"><i data-lucide="briefcase" style="width:11px;height:11px;color:#f59e0b"></i> 20 hrs/week</div></div>
+        </div>
+      </div>
+      <div class="story-card rv">
+        <div class="story-hd" style="background:linear-gradient(135deg,#92400e,#1e3a8a)">
+          <div class="story-av">👨‍🎓</div>
+          <div class="s-tag1">🇹🇼 Taiwan</div><div class="s-tag2">Full Scholarship</div>
+        </div>
+        <div class="story-body">
+          <div class="story-q">After 2 years unemployed, I received full funding in Taipei. Now interning at a tech firm.</div>
+          <div class="story-bio">BA Graduate → MBA, Taipei</div>
+          <div class="story-meta"><div class="s-m"><i data-lucide="award" style="width:11px;height:11px;color:#f59e0b"></i> Full Scholarship</div><div class="s-m"><i data-lucide="trending-up" style="width:11px;height:11px;color:#3df0a0"></i> Internship secured</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FAQ ══ -->
+<section id="faq">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="s-center rv">
+      <div class="s-eyebrow">FAQ</div>
+      <h2 class="s-h2">Common Questions</h2>
+      <p class="s-p">Transparency is our core value.</p>
+    </div>
+    <div class="faq-wrap">
+      <div class="faq-row rv"><button class="faq-q-btn"><span class="faq-q">Why is your pricing so much lower than traditional agencies?</span><div class="faq-arr"><i data-lucide="chevron-down" style="width:13px;height:13px"></i></div></button><div class="faq-body"><p>We operate mission-first. Traditional agencies charge $6,000+ for luxury offices. We leverage AI matching, automated document processing, and a lean remote team. Every student helped is our success metric — not revenue per student.</p></div></div>
+      <div class="faq-row rv"><button class="faq-q-btn"><span class="faq-q">Do you guarantee university admission or visa approval?</span><div class="faq-arr"><i data-lucide="chevron-down" style="width:13px;height:13px"></i></div></button><div class="faq-body"><p>No ethical consultancy can — those decisions rest with universities and embassies. What we guarantee: thorough profile analysis, error-free document preparation, strategic application positioning. Our 92% visa success rate reflects our preparation quality.</p></div></div>
+      <div class="faq-row rv"><button class="faq-q-btn"><span class="faq-q">My family earns under $300/month. Can I still study abroad?</span><div class="faq-arr"><i data-lucide="chevron-down" style="width:13px;height:13px"></i></div></button><div class="faq-body"><p>Absolutely — many of our students are from exactly this situation. We specialise in zero/low tuition countries (Germany, Norway, Italy via ISEE), strong part-time work rights, scholarships, and education loan pathways. The $50 Essential plan is built for this.</p></div></div>
+      <div class="faq-row rv"><button class="faq-q-btn"><span class="faq-q">I don't have IELTS yet. Can I still apply?</span><div class="faq-arr"><i data-lucide="chevron-down" style="width:13px;height:13px"></i></div></button><div class="faq-body"><p>Yes — we help you plan the language test timeline as part of the process. Several destinations (Germany, Taiwan) accept IELTS alternatives. We tell you exactly which score you need and when to sit it based on your deadlines.</p></div></div>
+      <div class="faq-row rv"><button class="faq-q-btn"><span class="faq-q">Is ShikshaBridge legally registered?</span><div class="faq-arr"><i data-lucide="chevron-down" style="width:13px;height:13px"></i></div></button><div class="faq-body"><p>Yes. We are a registered sole proprietorship in Bangladesh with a valid Trade License and TIN. We issue official invoices for every payment and operate under a formal service agreement with each student. Registration details available on request.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CONTACT ══ -->
+<section id="contact">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="s-center rv">
+      <div class="s-eyebrow">Get Started</div>
+      <h2 class="s-h2">Ready to Begin?</h2>
+    </div>
+    <div class="contact-grid">
+      <div>
+        <h3 class="ci-h3">Let's Find Your<br><span class="accent">Global Path</span></h3>
+        <p class="ci-p">Every inquiry is handled with confidentiality. Our team responds within 2 hours during business hours (9 AM – 9 PM BDT).</p>
+        <a href="https://wa.me/8801850440388?text=Hi%20ShikshaBridge%2C%20I%20want%20a%20free%20assessment." target="_blank" rel="noopener" class="ch">
+          <div class="ch-ico" style="background:rgba(37,211,102,.1)"><i data-lucide="message-circle" style="width:20px;height:20px;color:#25d366"></i></div>
+          <div><div class="ch-t">WhatsApp (Primary)</div><div class="ch-d">Fastest — usually within minutes</div><div class="ch-v" style="color:#25d366">+880 1850-440388</div></div>
+        </a>
+        <a href="mailto:armyibaspecialist@gmail.com" class="ch">
+          <div class="ch-ico" style="background:rgba(20,89,255,.1)"><i data-lucide="mail" style="width:20px;height:20px;color:var(--a1)"></i></div>
+          <div><div class="ch-t">Email</div><div class="ch-d">For detailed inquiries and documents</div><div class="ch-v" style="color:#60a5fa">armyibaspecialist@gmail.com</div></div>
+        </a>
+        <div class="ch" style="cursor:default">
+          <div class="ch-ico" style="background:rgba(139,47,255,.1)"><i data-lucide="clock" style="width:20px;height:20px;color:#c084fc"></i></div>
+          <div><div class="ch-t">Response Time</div><div class="ch-d">We prioritise every message</div><div class="ch-v" style="color:#c084fc">Within 2 hours · 9 AM–9 PM BDT</div></div>
+        </div>
+      </div>
+
+      <div class="c-form">
+        <div class="cf-t">Free Assessment</div>
+        <div class="cf-s">Fill this and we'll contact you within 2 hours.</div>
+        <div class="f-status" id="fStat"></div>
+        <form id="lForm" novalidate>
+          <div class="f-row">
+            <div><label class="f-lbl" for="fName">Full Name *</label><input id="fName" name="name" type="text" required autocomplete="name" placeholder="Your name" class="f-in"></div>
+            <div><label class="f-lbl" for="fPhone">WhatsApp *</label><input id="fPhone" name="phone" type="tel" required autocomplete="tel" placeholder="+880 1850-440388" class="f-in"></div>
+          </div>
+          <div class="f-row">
+            <div><label class="f-lbl" for="fEdu">Education *</label><select id="fEdu" name="education" required class="f-in"><option value="">Select level</option><option value="hsc">HSC / A-Levels</option><option value="bsc">BSc / BA / BBA</option><option value="mbbs">MBBS</option><option value="masters">Masters Completed</option><option value="other">Other</option></select></div>
+            <div><label class="f-lbl" for="fInc">Family Income *</label><select id="fInc" name="family_income" required class="f-in"><option value="">Select range</option><option value="below_200">Below $200</option><option value="200_500">$200–$500</option><option value="500_1000">$500–$1,000</option><option value="above_1000">Above $1,000</option></select></div>
+          </div>
+          <div class="f-single">
+            <label class="f-lbl">Support Family? *</label>
+            <div class="f-radios">
+              <label class="f-r"><input type="radio" name="remit" value="yes_urgent" required> Yes, urgently</label>
+              <label class="f-r"><input type="radio" name="remit" value="yes_sometimes"> Yes, sometimes</label>
+              <label class="f-r"><input type="radio" name="remit" value="no"> Self-sufficient</label>
+            </div>
+          </div>
+          <div class="f-row">
+            <div><label class="f-lbl" for="fCtry">Destination</label><select id="fCtry" name="preferred_country" class="f-in"><option value="not_sure">Not sure / Need guidance</option><option value="germany">Germany</option><option value="italy">Italy</option><option value="taiwan">Taiwan</option><option value="poland">Poland</option><option value="norway">Norway</option><option value="australia">Australia</option><option value="canada">Canada</option><option value="usa">USA</option></select></div>
+            <div><label class="f-lbl" for="fField">Field of Study</label><input id="fField" name="field" type="text" placeholder="e.g. Computer Science" class="f-in"></div>
+          </div>
+          <div class="f-single">
+            <label class="f-lbl" for="fChall">Biggest Challenge</label>
+            <textarea id="fChall" name="challenge" rows="2" placeholder="e.g. No IELTS yet, worried about finances…" class="f-in" style="resize:none"></textarea>
+          </div>
+          <label class="f-consent">
+            <input type="checkbox" id="fCons" required>
+            I consent to ShikshaBridge processing my info for educational counselling. Data is encrypted and never sold. *
+          </label>
+          <button type="submit" id="fBtn" class="f-submit">
+            <span id="fBtnLbl">Submit & Get Free Assessment</span>
+            <i data-lucide="send" style="width:16px;height:16px" id="fBtnIco"></i>
+          </button>
+          <div class="enc-note"><i data-lucide="lock" style="width:11px;height:11px"></i> 256-bit encrypted · Response within 2 hours</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="ft-grid">
+    <div class="ft-brand">
+      <div style="display:flex;align-items:center;gap:11px">
+        <div class="n-mark">SB</div>
+        <span class="n-name">ShikshaBridge</span>
+      </div>
+      <p>Democratising global education access through technology, transparency, and human empathy.</p>
+      <div class="soc">
+        <a href="#" class="soc-btn" aria-label="Facebook"><i data-lucide="facebook" style="width:14px;height:14px"></i></a>
+        <a href="#" class="soc-btn" aria-label="Instagram"><i data-lucide="instagram" style="width:14px;height:14px"></i></a>
+        <a href="#" class="soc-btn" aria-label="LinkedIn"><i data-lucide="linkedin" style="width:14px;height:14px"></i></a>
+        <a href="https://wa.me/8801850440388" class="soc-btn" target="_blank" rel="noopener" aria-label="WhatsApp"><i data-lucide="message-circle" style="width:14px;height:14px"></i></a>
+      </div>
+    </div>
+    <div class="ft-col"><h4>Services</h4><ul><li><a href="#features">AI Profile Matching</a></li><li><a href="#features">Document Support</a></li><li><a href="#features">Visa Guidance</a></li><li><a href="#features">Financial Planning</a></li><li><a href="#features">Alumni Network</a></li></ul></div>
+    <div class="ft-col"><h4>Company</h4><ul><li><a href="#stories">Success Stories</a></li><li><a href="#process">Our Process</a></li><li><a href="#pricing">Pricing</a></li><li><a href="mailto:armyibaspecialist@gmail.com">Contact Us</a></li></ul></div>
+    <div class="ft-col"><h4>Legal</h4><ul><li><a href="privacy-policy.html">Privacy Policy</a></li><li><a href="terms-of-service.html">Terms of Service</a></li><li><a href="refund-policy.html">Refund Policy</a></li></ul><div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--rim)"><p style="font-size:12px;color:var(--dim);margin-bottom:4px">armyibaspecialist@gmail.com</p><p style="font-size:12px;color:var(--dim)">+880 1850-440388</p></div></div>
+  </div>
+  <div class="ft-bot">
+    <p>© 2025–2026 ShikshaBridge. Registered Sole Proprietorship, Bangladesh.</p>
+    <div class="ft-reg">
+      <span><i data-lucide="shield" style="width:11px;height:11px"></i> Trade License: [Pending]</span>
+      <span><i data-lucide="hash" style="width:11px;height:11px"></i> TIN: [Pending]</span>
+    </div>
+  </div>
+</footer>
+
+<a href="https://wa.me/8801850440388?text=Hi%20ShikshaBridge%2C%20I%20want%20a%20free%20assessment." target="_blank" rel="noopener" id="wa-fab">
+  <i data-lucide="message-circle" style="width:24px;height:24px"></i>
+  <span class="wa-tip">Chat on WhatsApp</span>
+</a>
+
+<!-- ══ JAVASCRIPT ══ -->
+<script>
+/* ── CONFIG ─────────────────────────── */
+const SUPABASE_URL  = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON = 'YOUR_SUPABASE_ANON_KEY';
+const { createClient } = supabase;
+let sb = null;
+try { if (SUPABASE_URL !== 'YOUR_SUPABASE_URL') sb = createClient(SUPABASE_URL, SUPABASE_ANON); } catch(e) {}
+
+/* ── PRELOADER ──────────────────────── */
+(function preload() {
+  const bar  = document.getElementById('pBar');
+  const fill = document.getElementById('pFill');
+  const txt  = document.getElementById('pTxt');
+  let p = 0;
+
+  // Reveal logo text
+  setTimeout(() => { fill.style.transform = 'translateY(0)'; }, 100);
+
+  const iv = setInterval(() => {
+    p += Math.random() * 14 + 2;
+    if (p >= 100) { p = 100; clearInterval(iv); txt.textContent = 'Ready ✦'; setTimeout(hide, 320); }
+    bar.style.transform = `scaleX(${p / 100})`;
+  }, 100);
+
+  function hide() {
+    const el = document.getElementById('preload');
+    gsap.to(el, {
+      opacity: 0, duration: .75, ease: 'power2.in',
+      onComplete: () => { el.style.display = 'none'; boot(); }
+    });
+  }
+})();
+
+/* ── BOOT ───────────────────────────── */
+function boot() {
+  lucide.createIcons();
+  initCursor();
+  initNav();
+  initHero();
+  initThree();
+  initScrollAnims();
+  initFAQ();
+  initForm();
+  initSpotlight();
+  if (window.innerWidth >= 1100) document.getElementById('procLine').style.display = 'block';
+  gsap.to('#wa-fab', { opacity: 1, duration: .5, delay: 1.8 });
+}
+
+/* ── CURSOR ─────────────────────────── */
+function initCursor() {
+  if (window.matchMedia('(pointer: coarse)').matches) return;
+  const c = document.getElementById('cur');
+  document.addEventListener('mousemove', e => {
+    gsap.to(c, { x: e.clientX, y: e.clientY, duration: .06, ease: 'none' });
+  });
+  document.querySelectorAll('a, button, [role=button]').forEach(el => {
+    el.addEventListener('mouseenter', () => c.classList.add('big'));
+    el.addEventListener('mouseleave', () => c.classList.remove('big'));
+  });
+  document.addEventListener('mousedown',  () => gsap.to(c, { scale: .7, duration: .1 }));
+  document.addEventListener('mouseup',    () => gsap.to(c, { scale: 1, duration: .15 }));
+}
+
+/* ── NAV ────────────────────────────── */
+function initNav() {
+  const nav = document.getElementById('nav');
+  const ham = document.getElementById('nHam');
+  const mob = document.getElementById('mob-menu');
+
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('solid', window.scrollY > 40);
+  }, { passive: true });
+
+  ham.addEventListener('click', () => {
+    const open = mob.classList.toggle('show');
+    ham.setAttribute('aria-expanded', open);
+    const s = ham.querySelectorAll('span');
+    if (open) {
+      gsap.to(s[0], { y: 6.5, rotation: 45, duration: .28 });
+      gsap.to(s[1], { opacity: 0, duration: .14 });
+      gsap.to(s[2], { y: -6.5, rotation: -45, duration: .28 });
+    } else {
+      gsap.to(s[0], { y: 0, rotation: 0, duration: .28 });
+      gsap.to(s[1], { opacity: 1, duration: .2 });
+      gsap.to(s[2], { y: 0, rotation: 0, duration: .28 });
+    }
+  });
+
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const t = document.querySelector(a.getAttribute('href'));
+      if (t) { e.preventDefault(); gsap.to(window, { scrollTo: { y: t, offsetY: 70 }, duration: 1.1, ease: 'power3.inOut' }); }
+    });
+  });
+}
+function closeMob() {
+  const mob = document.getElementById('mob-menu');
+  mob.classList.remove('show');
+  const s = document.getElementById('nHam').querySelectorAll('span');
+  gsap.to(s[0], { y: 0, rotation: 0, duration: .28 });
+  gsap.to(s[1], { opacity: 1, duration: .2 });
+  gsap.to(s[2], { y: 0, rotation: 0, duration: .28 });
+}
+
+/* ── HERO ENTRANCE ──────────────────── */
+function initHero() {
+  // Badge
+  gsap.to('#hBadge', { opacity: 1, y: 0, duration: .9, delay: .2, ease: 'power3.out' });
+
+  // Giant words — Jack-style word-by-word snap from below
+  const words = document.querySelectorAll('.h-title .h-word');
+  document.getElementById('hTitle').style.opacity = 1;
+  words.forEach((w, i) => {
+    gsap.to(w, { y: '0%', duration: 1.15, delay: .35 + i * .1, ease: 'power4.out' });
+  });
+
+  // Descriptor (bottom-left)
+  gsap.to('#hDesc', { opacity: 1, duration: .9, delay: 1.1 });
+
+  // Sub + CTAs
+  gsap.to('#hSub',   { opacity: 1, y: 0, duration: .9, delay: 1.05, ease: 'power3.out' });
+  gsap.to('#hCtas',  { opacity: 1, y: 0, duration: .9, delay: 1.2,  ease: 'power3.out' });
+  gsap.to('#hTrust', { opacity: 1,       duration: .9, delay: 1.45 });
+
+  // Card + badges
+  gsap.to('#hCard', { opacity: 1, duration: .9, delay: 1.1 });
+  gsap.to('#fb1',   { opacity: 1, duration: .6, delay: 1.5 });
+  gsap.to('#fb2',   { opacity: 1, duration: .6, delay: 1.7 });
+
+  // Match bar fills
+  setTimeout(() => {
+    document.querySelectorAll('.mfill').forEach(b => { b.style.width = b.dataset.w + '%'; });
+  }, 1400);
+
+  // Scroll cue
+  gsap.to('#scrollCue', { opacity: 1, duration: .6, delay: 2.2 });
+
+  // 3D tilt on card with mouse
+  const card = document.getElementById('hCard');
+  if (card && window.innerWidth > 1100) {
+    window.addEventListener('mousemove', e => {
+      const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+      const rx = ((e.clientY - cy) / cy) * 8;
+      const ry = ((e.clientX - cx) / cx) * -12;
+      gsap.to(card, { rotateX: rx, rotateY: ry, duration: 1, ease: 'power2.out' });
+    });
+  }
+}
+
+/* ── THREE.JS — flowing particle field with connecting lines ── */
+function initThree() {
+  const canvas = document.getElementById('bgCanvas');
+  if (!canvas) return;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, .1, 1000);
+  camera.position.z = 5;
+
+  /* Particle cloud */
+  const N = 420;
+  const positions = new Float32Array(N * 3);
+  const colors    = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    positions[i*3]   = (Math.random() - .5) * 18;
+    positions[i*3+1] = (Math.random() - .5) * 14;
+    positions[i*3+2] = (Math.random() - .5) * 9;
+    const t = Math.random();
+    // Sapphire-violet gradient per particle
+    colors[i*3]   = t < .5 ? .08 + t*.32  : .35 + t*.22;
+    colors[i*3+1] = t < .5 ? .22 + t*.06  : .1;
+    colors[i*3+2] = t < .5 ? .98           : .95 - t*.15;
+  }
+  const ptGeo = new THREE.BufferGeometry();
+  ptGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  ptGeo.setAttribute('color',    new THREE.BufferAttribute(colors, 3));
+  const ptMat = new THREE.PointsMaterial({
+    size: .02, vertexColors: true,
+    transparent: true, opacity: .6,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const points = new THREE.Points(ptGeo, ptMat);
+  scene.add(points);
+
+  /* Sparse connecting lines */
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x1459ff, transparent: true, opacity: .055, blending: THREE.AdditiveBlending });
+  const lp = [];
+  for (let i = 0; i < 65; i++) {
+    const a = Math.floor(Math.random() * N), b = Math.floor(Math.random() * N);
+    lp.push(positions[a*3], positions[a*3+1], positions[a*3+2]);
+    lp.push(positions[b*3], positions[b*3+1], positions[b*3+2]);
+  }
+  const lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lp), 3));
+  scene.add(new THREE.LineSegments(lineGeo, lineMat));
+
+  let mx = 0, my = 0, t = 0;
+  document.addEventListener('mousemove', e => {
+    mx = (e.clientX / window.innerWidth  - .5) * 2;
+    my = (e.clientY / window.innerHeight - .5) * 2;
+  }, { passive: true });
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    t += .0025;
+    points.rotation.y += .0004 + mx * .00045;
+    points.rotation.x += .0002 + my * .00028;
+    points.rotation.z  = Math.sin(t * .4) * .03;
+    ptMat.opacity = .48 + Math.sin(t) * .09;
+    renderer.render(scene, camera);
+  })();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  });
+}
+
+/* ── SCROLL ANIMATIONS ───────────────── */
+function initScrollAnims() {
+  gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+
+  /* Generic reveal */
+  document.querySelectorAll('.rv').forEach(el => {
+    gsap.to(el, {
+      scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' },
+      opacity: 1, y: 0, duration: .9, ease: 'power3.out'
+    });
+  });
+
+  /* Stat counters */
+  document.querySelectorAll('.stat-num[data-count]').forEach(el => {
+    const target = parseInt(el.dataset.count);
+    ScrollTrigger.create({
+      trigger: el, start: 'top 84%', once: true,
+      onEnter: () => {
+        gsap.to({ v: 0 }, {
+          v: target, duration: 2.4, ease: 'power2.out',
+          onUpdate: function() {
+            el.textContent = Math.round(this.targets()[0].v) + (target > 20 ? '+' : '');
+          }
+        });
+      }
+    });
+  });
+
+  /* Process steps stagger */
+  document.querySelectorAll('.proc-step').forEach((s, i) => {
+    gsap.fromTo(s,
+      { opacity: 0, y: 48 },
+      { scrollTrigger: { trigger: '#process', start: 'top 75%' }, opacity: 1, y: 0, duration: .8, delay: i * .12, ease: 'power3.out' }
+    );
+  });
+
+  /* Pricing cards */
+  document.querySelectorAll('.price-card').forEach((c, i) => {
+    gsap.fromTo(c,
+      { opacity: 0, y: 60 },
+      { scrollTrigger: { trigger: '#pricing', start: 'top 75%' }, opacity: 1, y: 0, duration: .9, delay: i * .15, ease: 'power3.out' }
+    );
+  });
+
+  /* Story cards */
+  document.querySelectorAll('.story-card').forEach((c, i) => {
+    gsap.fromTo(c,
+      { opacity: 0, y: 50 },
+      { scrollTrigger: { trigger: '#stories', start: 'top 75%' }, opacity: 1, y: 0, duration: .8, delay: i * .13, ease: 'power3.out' }
+    );
+  });
+
+  /* FAQ rows */
+  document.querySelectorAll('.faq-row').forEach((f, i) => {
+    gsap.fromTo(f,
+      { opacity: 0, x: -22 },
+      { scrollTrigger: { trigger: '#faq', start: 'top 75%' }, opacity: 1, x: 0, duration: .65, delay: i * .09, ease: 'power3.out' }
+    );
+  });
+}
+
+/* ── SPOTLIGHT on feat cards ─────────── */
+function initSpotlight() {
+  document.querySelectorAll('.feat-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', ((e.clientX - r.left) / r.width  * 100) + '%');
+      card.style.setProperty('--my', ((e.clientY - r.top)  / r.height * 100) + '%');
+    });
+  });
+}
+
+/* ── FAQ accordion ───────────────────── */
+function initFAQ() {
+  document.querySelectorAll('.faq-q-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row    = btn.parentElement;
+      const isOpen = row.classList.contains('open');
+      document.querySelectorAll('.faq-row.open').forEach(r => r.classList.remove('open'));
+      if (!isOpen) row.classList.add('open');
+    });
+  });
+}
+
+/* ── TOAST ───────────────────────────── */
+function showToast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  const col = type === 'ok' ? '#3df0a0' : '#f87171';
+  t.innerHTML = `<span style="color:${col};font-size:1.1em;font-weight:700">${type === 'ok' ? '✓' : '✗'}</span> ${msg}`;
+  t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 4500);
+}
+
+/* ── FORM ────────────────────────────── */
+function initForm() {
+  document.getElementById('lForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn  = document.getElementById('fBtn');
+    const lbl  = document.getElementById('fBtnLbl');
+    const ico  = document.getElementById('fBtnIco');
+    const stat = document.getElementById('fStat');
+
+    const name  = document.getElementById('fName').value.trim();
+    const phone = document.getElementById('fPhone').value.trim();
+    const edu   = document.getElementById('fEdu').value;
+    const inc   = document.getElementById('fInc').value;
+    const cons  = document.getElementById('fCons').checked;
+    const remit = document.querySelector('[name="remit"]:checked');
+
+    if (!name || !phone || !edu || !inc || !cons || !remit) {
+      stat.className = 'f-status bad';
+      stat.textContent = 'Please fill all required fields.';
+      return;
+    }
+
+    btn.disabled = true;
+    lbl.textContent = 'Submitting…';
+    ico.className = 'spin'; ico.setAttribute('data-lucide', 'loader');
+    lucide.createIcons();
+    stat.className = 'f-status'; stat.style.display = 'none';
+
+    const payload = {
+      full_name: name, whatsapp_number: phone,
+      education_level: edu,
+      field_of_study: document.getElementById('fField').value.trim() || null,
+      family_income: inc, remittance_need: remit.value,
+      preferred_country: document.getElementById('fCtry').value,
+      biggest_challenge: document.getElementById('fChall').value.trim() || null,
+      source_url: location.href,
+      created_at: new Date().toISOString()
+    };
+
+    let ok = false;
+    if (sb) {
+      try { const { error } = await sb.from('leads').insert([payload]); if (!error) ok = true; }
+      catch (err) { console.warn('DB:', err.message); }
+    } else { ok = true; } // demo mode (Supabase not configured)
+
+    if (ok) {
+      lbl.textContent = 'Submitted ✓';
+      ico.className = ''; ico.setAttribute('data-lucide', 'check-circle');
+      lucide.createIcons();
+      btn.style.background = 'linear-gradient(135deg,#059669,#065f46)';
+      stat.className = 'f-status ok';
+      stat.textContent = '🎉 Received! We\'ll WhatsApp you within 2 hours.';
+      this.reset();
+      showToast('Assessment sent — expect WhatsApp within 2 hours!');
+      setTimeout(() => {
+        lbl.textContent = 'Submit & Get Free Assessment';
+        ico.className = ''; ico.setAttribute('data-lucide', 'send');
+        lucide.createIcons();
+        btn.style.background = '';
+        btn.disabled = false;
+        stat.className = 'f-status';
+      }, 7000);
+    } else {
+      stat.className = 'f-status bad';
+      stat.textContent = 'Something went wrong. Please WhatsApp us directly.';
+      lbl.textContent = 'Submit & Get Free Assessment';
+      ico.className = ''; ico.setAttribute('data-lucide', 'send');
+      lucide.createIcons();
+      btn.disabled = false;
+    }
+  });
+}
+</script>
+</body>
+</html>
